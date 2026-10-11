@@ -244,6 +244,21 @@ Each capability can define:
 - `path` : list of directories to prepend to `$PATH`
 - `init` : a bash snippet to run on encapsule container creation
 - `security_opts` : list of `--security-opt` values passed to podman
+- `podman_opts` : list of arguments passed directly to `podman run`
+
+For example:
+
+```toml
+[capabilities.host-network]
+podman_opts = ["--network=host"]
+```
+(equivalent to `--network-host`).
+
+Each entry is one argument (use `"--ipc=host"` or `"--ipc", "host"`,
+not `"--ipc host"`). Arguments are passed literally without shell or
+environment-variable expansion. Options from enabled capabilities are
+concatenated in `--cap` order, followed by explicit `--podman-opt` arguments.
+Podman handles repeated or conflicting options.
 
 `~` and envvars are expanded in volume and path specs.
 If the host and container paths are the same, you can use the shorthand

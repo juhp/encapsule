@@ -11,10 +11,35 @@ import System.Posix.Temp (mkdtemp)
 import Test.Hspec
 
 import Config (getCapabilities, listCaps, resolveCapabilities)
-import EncapsuleTest (encapsule, encapsuleChecked)
+import EncapsuleTest (encapsule, encapsuleChecked, withGenericImage)
 
 spec :: Spec
 spec = describe "config" $ do
+  it "combines podman options in capability selection order and replaces overridden arrays" $
+    withConfigDirs $ \user system _ -> do
+      writeConfig system $ unlines
+        [ "[capabilities.network]"
+        , "env = ['HOST_NETWORK']"
+        , "podman_opts = ['--network=none']"
+        , "[capabilities.ipc]"
+        , "podman_opts = ['--ipc', 'host']"
+        ]
+      writeConfig user "[capabilities.network]\npodman_opts = ['--network=host']\n"
+      resolve ["ipc", "network"] `shouldReturn`
+        ([], ["HOST_NETWORK"], [], [], [], ["--ipc", "host", "--network=host"])
+      writeConfig user "[capabilities.network]\npodman_opts = []\n"
+      resolve ["network"] `shouldReturn` ([], ["HOST_NETWORK"], [], [], [], [])
+
+  it "passes capability podman options before explicit CLI options for run and create" $
+    withGenericImage $ \img ->
+      withConfigDirs $ \user _ _ -> do
+        writeConfig user "[capabilities.ipc]\npodman_opts = ['--ipc=host']\n"
+        mapM_ (\subcmd -> do
+          out <- encapsuleChecked
+            [subcmd, "--dryrun", "--cap", "ipc", "--podman-opt=--ipc=private", img]
+          out `shouldContain` "--ipc=host --ipc=private")
+          ["run", "create"]
+
   it "completes bundled capability names for run and create with --cap and -c" $
     withConfigDirs $ \user _ _ -> do
       writeBundledConfig user "[capabilities.ssh]\n[capabilities.git]\n"
@@ -42,7 +67,7 @@ spec = describe "config" $ do
   it "loads bundled defaults when no user or system config exists" $
     withConfigDirs $ \user _ _ -> do
       writeBundledConfig user "[capabilities.bundled]\nenv = ['BUNDLED']\n"
-      resolve ["bundled"] `shouldReturn` ([], ["BUNDLED"], [], [], [])
+      resolve ["bundled"] `shouldReturn` ([], ["BUNDLED"], [], [], [], [])
       out <- encapsule ["list-caps"]
       out `shouldBe` "Available capabilities:\n  bundled\n"
 
@@ -57,7 +82,7 @@ spec = describe "config" $ do
         ]
       writeConfig user "[capabilities.shared]\nenv = ['USER']\n"
       resolve ["shared", "bundled"] `shouldReturn`
-        (["bundled-volume"], ["USER"], ["/bundled/bin"], [], [])
+        (["bundled-volume"], ["USER"], ["/bundled/bin"], [], [], [])
 
   it "ignores bundled defaults when a system config exists" $
     withConfigDirs $ \user _ system -> do
@@ -83,17 +108,17 @@ spec = describe "config" $ do
     withConfigDirs $ \user system _ -> do
       writeBundledConfig user "[broken\n"
       writeConfig system "[capabilities.system]\nenv = ['SYSTEM']\n"
-      resolve ["system"] `shouldReturn` ([], ["SYSTEM"], [], [], [])
+      resolve ["system"] `shouldReturn` ([], ["SYSTEM"], [], [], [], [])
 
   it "loads a user config without a system config" $
     withConfigDirs $ \user _ _ -> do
       writeConfig user "[capabilities.user]\nenv = ['USER_ONLY']\n"
-      resolve ["user"] `shouldReturn` ([], ["USER_ONLY"], [], [], [])
+      resolve ["user"] `shouldReturn` ([], ["USER_ONLY"], [], [], [], [])
 
   it "loads a system config without a user config" $
     withConfigDirs $ \_ system _ -> do
       writeConfig system "[capabilities.system]\nenv = ['SYSTEM_ONLY']\n"
-      resolve ["system"] `shouldReturn` ([], ["SYSTEM_ONLY"], [], [], [])
+      resolve ["system"] `shouldReturn` ([], ["SYSTEM_ONLY"], [], [], [], [])
 
   it "merges capability fields and replaces arrays and scalar values" $
     withConfigDirs $ \user system _ -> do
@@ -116,17 +141,17 @@ spec = describe "config" $ do
         , "env = ['USER_ONLY']"
         ]
       resolve ["shared"] `shouldReturn`
-        ([], ["USER_ENV"], ["/system/bin"], ["user-init"], ["label=disable"])
+        ([], ["USER_ENV"], ["/system/bin"], ["user-init"], ["label=disable"], [])
       resolve ["system", "user"] `shouldReturn`
-        ([], ["SYSTEM_ONLY", "USER_ONLY"], [], [], [])
+        ([], ["SYSTEM_ONLY", "USER_ONLY"], [], [], [], [])
 
   it "respects system directory order and user precedence" $
     withConfigDirs $ \user first second -> do
       writeConfig second "[capabilities.shared]\nenv = ['SECOND']\npath = ['/second/bin']\n"
       writeConfig first "[capabilities.shared]\nenv = ['FIRST']\n"
-      resolve ["shared"] `shouldReturn` ([], ["FIRST"], ["/second/bin"], [], [])
+      resolve ["shared"] `shouldReturn` ([], ["FIRST"], ["/second/bin"], [], [], [])
       writeConfig user "[capabilities.shared]\nenv = ['USER']\n"
-      resolve ["shared"] `shouldReturn` ([], ["USER"], ["/second/bin"], [], [])
+      resolve ["shared"] `shouldReturn` ([], ["USER"], ["/second/bin"], [], [], [])
 
   it "lets a user value replace a system table" $
     withConfigDirs $ \user system _ -> do
@@ -149,7 +174,7 @@ completeCap subcmd flag prefix =
      concatMap (\word -> ["--bash-completion-word", word])
        ["encapsule", subcmd, flag, prefix])
 
-resolve :: [String] -> IO ([String], [String], [String], [String], [String])
+resolve :: [String] -> IO ([String], [String], [String], [String], [String], [String])
 resolve names = do
   caps <- getCapabilities
   resolveCapabilities caps names

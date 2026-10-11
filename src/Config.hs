@@ -67,16 +67,16 @@ getCapabilities =
         Just (Table t) -> t
         _ -> Map.empty
 
-resolveCapabilities :: Table -> [String] -> IO ([String], [String], [String], [String], [String])
+resolveCapabilities :: Table -> [String] -> IO ([String], [String], [String], [String], [String], [String])
 resolveCapabilities caps capNames = do
   results <- mapM (resolveCap caps) capNames
-  let (vs, es, ps, is, ss) = unzip5 results
-  return (concat vs, concat es, concat ps, concat is, concat ss)
+  let (vs, es, ps, is, ss, os) = unzip6 results
+  return (concat vs, concat es, concat ps, concat is, concat ss, concat os)
   where
-    unzip5 = foldr (\(a,b,c,d,e) (as,bs,cs,ds,es) -> (a:as,b:bs,c:cs,d:ds,e:es))
-                   ([],[],[],[],[])
+    unzip6 = foldr (\(a,b,c,d,e,f) (as,bs,cs,ds,es,fs) -> (a:as,b:bs,c:cs,d:ds,e:es,f:fs))
+                   ([],[],[],[],[],[])
 
-resolveCap :: Table -> String -> IO ([String], [String], [String], [String], [String])
+resolveCap :: Table -> String -> IO ([String], [String], [String], [String], [String], [String])
 resolveCap caps name =
   case Map.lookup (T.pack name) caps of
     Just (Table cap) ->
@@ -87,6 +87,7 @@ resolveCap caps name =
                  Just s -> [s]
                  Nothing -> []
              , getStringList "security_opts" cap
+             , getStringList "podman_opts" cap
              )
     _ -> do
       let available = if Map.null caps

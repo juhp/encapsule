@@ -165,7 +165,7 @@ runCmd (RunOpts {..}) = do
       debug $ "image:" +-+ image
       capabilities <- getCapabilities
 
-      (extraVols, extraEnvs, extraPaths, extraInits, extraSecurityOpts) <-
+      (extraVols, extraEnvs, extraPaths, extraInits, extraSecurityOpts, extraPodmanOpts) <-
         resolveCapabilities capabilities caps
 
       -- FIXME perhaps add --no-runuser?
@@ -335,7 +335,7 @@ runCmd (RunOpts {..}) = do
                 ++ concatMap (\s -> ["--security-opt", s]) securityOpts
                 ++ concatMap (\m -> ["-v", m]) (tzMounts ++ mounts)
                 ++ concatMap (\e -> ["-e", e]) envVars
-                ++ podmanopts
+                ++ extraPodmanOpts ++ podmanopts
                 ++ [image, "sh", "-c", execScript]
 
       when (dryrun || debugging) $ do
