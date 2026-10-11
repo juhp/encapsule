@@ -1,5 +1,9 @@
 # encapsule releases
 
+## 0.6.1 (2026-10-XX)
+- add short `-c` option for `--cap`
+- complete capability names for `--cap` from the current config
+
 ## 0.6 (2026-10-10)
 - make passwordless sudo setup opt-in with `--sudo` (replaces `--no-sudo`)
 - add `--root` as shorthand for `--user root`

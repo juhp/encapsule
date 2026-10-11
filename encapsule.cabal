@@ -53,6 +53,7 @@ executable encapsule
                      , extra
                      , filepath
                      , containers
+                     , optparse-applicative
                      , process
                      , pretty-terminal
                      , safe

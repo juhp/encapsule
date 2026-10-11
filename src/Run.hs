@@ -39,7 +39,7 @@ import System.Process (rawSystem)
 
 
 import Backup
-import Config (getCapabilities, loadConfig, progname, resolveCapabilities)
+import Config (getCapabilities, progname, resolveCapabilities)
 import Enter
 import Expand
 import Script
@@ -163,8 +163,7 @@ runCmd (RunOpts {..}) = do
                  show toolbox +-+ "image not found\n" ++
                  "Create an image from a container with 'commit', or build/pull one"
       debug $ "image:" +-+ image
-      config <- loadConfig
-      let capabilities = getCapabilities config
+      capabilities <- getCapabilities
 
       (extraVols, extraEnvs, extraPaths, extraInits, extraSecurityOpts) <-
         resolveCapabilities capabilities caps

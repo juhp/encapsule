@@ -10,14 +10,34 @@ import System.FilePath ((</>), takeDirectory)
 import System.Posix.Temp (mkdtemp)
 import Test.Hspec
 
-import Config (getCapabilities, loadConfig, resolveCapabilities)
-import EncapsuleTest (encapsule)
+import Config (getCapabilities, listCaps, resolveCapabilities)
+import EncapsuleTest (encapsule, encapsuleChecked)
 
 spec :: Spec
 spec = describe "config" $ do
+  it "completes bundled capability names for run and create with --cap and -c" $
+    withConfigDirs $ \user _ _ -> do
+      writeBundledConfig user "[capabilities.ssh]\n[capabilities.git]\n"
+      mapM_ (\(subcmd, flag) -> do
+        completeCap subcmd flag "" `shouldReturn` ["git", "ssh"]
+        completeCap subcmd flag "s" `shouldReturn` ["ssh"]
+        completeCap subcmd flag "unknown" `shouldReturn` [])
+        [(subcmd, flag) | subcmd <- ["run", "create"], flag <- ["--cap", "-c"]]
+
+  it "completes merged capabilities once and respects system config precedence" $
+    withConfigDirs $ \user system _ -> do
+      writeBundledConfig user "[capabilities.bundled]\n"
+      writeConfig system "[capabilities.shared]\nenv = ['SYSTEM']\n[capabilities.system]\n"
+      writeConfig user "[capabilities.shared]\nenv = ['USER']\n[capabilities.user]\n"
+      completeCap "run" "--cap" "" `shouldReturn` ["shared", "system", "user"]
+
+  it "returns no capability completions when no config exists" $
+    withConfigDirs $ \_ _ _ ->
+      completeCap "run" "--cap" "" `shouldReturn` []
+
   it "returns Nothing when no config files exist, including bundled defaults" $
     withConfigDirs $ \_ _ _ ->
-      loadConfig `shouldReturn` Nothing
+      listCaps `shouldReturn` []
 
   it "loads bundled defaults when no user or system config exists" $
     withConfigDirs $ \user _ _ -> do
@@ -50,7 +70,7 @@ spec = describe "config" $ do
     withConfigDirs $ \user system _ -> do
       writeBundledConfig user "[capabilities.bundled]\nenv = ['BUNDLED']\n"
       writeConfig system ""
-      (getCapabilities <$> loadConfig) `shouldReturn` Map.empty
+      getCapabilities `shouldReturn` Map.empty
 
   it "reports malformed bundled defaults when no system config exists" $
     withConfigDirs $ \user _ _ -> do
@@ -112,7 +132,7 @@ spec = describe "config" $ do
     withConfigDirs $ \user system _ -> do
       writeConfig system "[capabilities.shared]\nenv = ['SYSTEM']\n"
       writeConfig user "capabilities = []\n"
-      (getCapabilities <$> loadConfig) `shouldReturn` Map.empty
+      getCapabilities `shouldReturn` Map.empty
 
   it "reports the path of a malformed system config even with a user config" $
     withConfigDirs $ \user system _ -> do
@@ -122,9 +142,16 @@ spec = describe "config" $ do
       out `shouldContain` "config parse error in"
       out `shouldContain` (system </> "encapsule" </> "config.toml")
 
+completeCap :: String -> String -> String -> IO [String]
+completeCap subcmd flag prefix =
+  lines <$> encapsuleChecked
+    (["--bash-completion-index", "3"] ++
+     concatMap (\word -> ["--bash-completion-word", word])
+       ["encapsule", subcmd, flag, prefix])
+
 resolve :: [String] -> IO ([String], [String], [String], [String], [String])
 resolve names = do
-  caps <- getCapabilities <$> loadConfig
+  caps <- getCapabilities
   resolveCapabilities caps names
 
 writeConfig :: FilePath -> String -> IO ()

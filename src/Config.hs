@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 module Config (
+  listCaps,
   listCapsCmd,
-  loadConfig,
   getCapabilities,
   progname,
   resolveCapabilities
@@ -56,12 +56,16 @@ mergeTables = Map.unionWith mergeValue
       Table $ mergeTables preferred fallback
     mergeValue preferred _ = preferred
 
-getCapabilities :: Maybe Table -> Table
-getCapabilities Nothing = Map.empty
-getCapabilities (Just table) =
-  case Map.lookup (T.pack "capabilities") table of
-    Just (Table t) -> t
-    _ -> Map.empty
+getCapabilities :: IO Table
+getCapabilities =
+  getCapabilities' <$> loadConfig
+  where
+    getCapabilities' :: Maybe Table -> Table
+    getCapabilities' Nothing = Map.empty
+    getCapabilities' (Just table) =
+      case Map.lookup (T.pack "capabilities") table of
+        Just (Table t) -> t
+        _ -> Map.empty
 
 resolveCapabilities :: Table -> [String] -> IO ([String], [String], [String], [String], [String])
 resolveCapabilities caps capNames = do
@@ -106,12 +110,14 @@ valueToString :: Value -> Maybe String
 valueToString (String t) = Just (T.unpack t)
 valueToString _ = Nothing
 
+listCaps :: IO [String]
+listCaps = map T.unpack . Map.keys <$> getCapabilities
+
 listCapsCmd :: IO ()
 listCapsCmd = do
-  config <- loadConfig
-  let capabilities = getCapabilities config
-  if Map.null capabilities
+  caps <- listCaps
+  if null caps
     then putStrLn "No capabilities defined"
     else do
       putStrLn "Available capabilities:"
-      mapM_ (putStrLn . ("  " ++) . T.unpack) $ Map.keys capabilities
+      mapM_ (putStrLn . ("  " ++)) caps

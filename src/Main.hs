@@ -4,6 +4,7 @@ module Main (main) where
 
 import Control.Monad.Extra (unless, when)
 import Data.Maybe (fromMaybe)
+import Options.Applicative (completer, listIOCompleter, strOption)
 import SimpleCmd (cmd_, cmdBool, cmdFull, cmdLines, cmdN, warning, (+-+))
 import SimpleCmdArgs
 import System.IO (BufferMode(NoBuffering), hSetBuffering, stdout)
@@ -89,6 +90,10 @@ main = do
       flagLongWith' "root" "root" "Run as root (shorthand for --user root)" <|>
       strOptionLongWith "user" "USER" "Override container user [default: host/image user with host UID]"
 
+    capOpt = strOption $
+      optionMods 'c' "cap" "NAME" "Enable a config capability" <>
+      completer (listIOCompleter listCaps)
+
     runOpts keep unique =
       Run.RunOpts
       <$> strArg "IMAGE"
@@ -96,7 +101,7 @@ main = do
       <*> many (strOptionWith 'e' "env" "KEY[=VALUE]" "Set or pass through an environment variable")
       <*> many (strOptionLongWith "path" "DIR" "Prepend a directory to PATH inside the container")
       <*> many (strOptionWith 'i' "init" "CMD" "A bash snippet run when creating the encapsule container")
-      <*> many (strOptionLongWith "cap" "NAME" "Enable a capability from the config file")
+      <*> many capOpt
       <*> switchLongWith "pull" "Pull newer container image"
       <*> optional userNameOpt
       <*> optional (dirOptBackup 'H' "home" "DIR[:opts]" "Mount a directory as a writable home (created if missing; use DIR:O to overlay)")

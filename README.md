@@ -249,6 +249,8 @@ Each capability can define:
 If the host and container paths are the same, you can use the shorthand
 `PATH[:opts]` instead of `PATH:PATH[:opts]`.
 
+(Note _capacities_ here does not refer to Linux `capabilities(7)`.)
+
 The default defined capabilities live in the bundled `data/config.toml` file.
 These capabilities can be overridden by XDG system config files
 (under `XDG_CONFIG_DIRS`): by default `/etc/xdg/encapsule/config.toml`.
@@ -265,6 +267,15 @@ whereas the user config will augment or modify them.
 To be quite clear, no capabilities are used by default:
 they need to be explicitly enabled on the commandline.
 The definitions just make them available to use.
+
+Capability names complete after `--cap` or `-c` for `run` and `create`,
+using the current merged configuration. You can enable shell completion with:
+
+```sh
+# Bash (add to ~/.bashrc)
+eval "$(encapsule --bash-completion-script encapsule)"
+```
+The Fedora package comes with shell completion files.
 
 ## How it works
 
