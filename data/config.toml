@@ -26,6 +26,33 @@ volumes = ["/etc/machine-id:ro"]
 [capabilities.rust]
 path = ["~/.cargo/bin"]
 
-[capabilities.ssh-agent]
+[capabilities.ssh-agent-experimental]
 env = ["XDG_RUNTIME_DIR"]
 volumes = ["$XDG_RUNTIME_DIR/ssh-agent.sock"]
+
+[capabilities.toolbox-experimental]
+volumes = [
+  "~:rw",
+  "$XDG_RUNTIME_DIR",
+  "/run/dbus/system_bus_socket",
+  "/etc/machine-id:ro",
+  "/tmp/.X11-unix",
+  "/:/run/host:ro,rslave",
+  "/dev:rslave",
+]
+env = [
+  "XDG_RUNTIME_DIR",
+  "WAYLAND_DISPLAY",
+  "DISPLAY",
+  "DBUS_SESSION_BUS_ADDRESS",
+  "SSH_AUTH_SOCK",
+]
+podman_opts = [
+  "--network=host",
+  "--ipc=host",
+  "--pid=host",
+  "--cgroupns=host",
+  "--privileged",
+  "--ulimit=host",
+]
+security_opts = ["label=disable"]

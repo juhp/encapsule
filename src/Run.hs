@@ -17,7 +17,7 @@ module Run (
 where
 
 import Control.Monad.Extra (unless, unlessM, when, whenJust, (>=>))
-import Data.List.Extra (intercalate, isPrefixOf, splitOn)
+import Data.List.Extra (intercalate, isPrefixOf)
 import Data.Maybe (fromMaybe, isJust, isNothing)
 import qualified Data.Text.Lazy as TL
 import Safe (headMay, lastMay)
@@ -30,7 +30,7 @@ import System.Directory (canonicalizePath, createDirectoryIfMissing,
 import System.Environment (lookupEnv)
 import System.Exit (exitWith)
 import System.FilePath ((</>), makeRelative, takeDirectory, takeFileName)
-import System.Posix.Files (fileOwner, getFileStatus, isSocket)
+import System.Posix.Files (getFileStatus, isSocket)
 import System.Posix.Process (getProcessID)
 import System.Posix.Types (UserID)
 import System.Posix.User (getEffectiveGroupID, getEffectiveUserID,
@@ -42,6 +42,7 @@ import Backup
 import Config (Capability(..), getCapabilities, progname, resolveCapabilities)
 import Enter
 import Expand
+import Volume (addSelinuxLabel, disablesSelinux, expandVolumeHost, isVolumePathStart)
 import Script
 import ShellQuote
 
@@ -275,7 +276,9 @@ runCmd (RunOpts {..}) = do
       when ("label=disable" `elem` securityOpts) $
         warning "SELinux labeling disabled for this container (label=disable)"
       unless dryrun $ debug $ "setup:" +-+ execScript
-      mounts <- mapM (addSelinuxLabel hostHome containerHome) volumes
+      let labelDisabled = disablesSelinux $
+            concatMap (\opt -> ["--security-opt", opt]) securityOpts ++ capPodmanOpts ++ podmanopts
+      mounts <- mapM (addSelinuxLabel labelDisabled hostHome containerHome) volumes
       tzMounts <- hostTimezoneMount
       debug $ "timezone:" +-+ show tzMounts
       -- C.UTF-8 is in base images; host LANG (e.g. en_US.UTF-8) often is not.
@@ -402,12 +405,6 @@ maybeOpts :: Maybe String -> String
 maybeOpts Nothing = ""
 maybeOpts (Just o) = ':' : o
 
-isVolumePathStart :: String -> Bool
-isVolumePathStart ('/':_) = True
-isVolumePathStart ('~':_) = True
-isVolumePathStart ('$':_) = True
-isVolumePathStart _       = False
-
 -- | Combine two strings with a dash
 infixr 4 +=+
 (+=+) :: String -> String -> String
@@ -477,11 +474,11 @@ volumePaths :: FilePath -> FilePath -> String -> IO (FilePath, FilePath)
 volumePaths hostHome containerHome spec =
   case break (== ':') spec of
     (hostPart, []) -> do
-      hostExp <- expandPath hostHome hostPart
+      hostExp <- expandVolumeHost hostHome hostPart
       containerExp <- expandContainerPath containerHome hostPart
       return (hostExp, containerExp)
     (hostPart, _:rest') -> do
-      hostExp <- expandPath hostHome hostPart
+      hostExp <- expandVolumeHost hostHome hostPart
       if isVolumePathStart rest'
         then do
           let containerPart = takeWhile (/= ':') rest'
@@ -515,50 +512,6 @@ mkUserCmd com inits@(_:_) =
   in ["sh", "-c", cmdStr]
 mkUserCmd com [] = com
 
--- SELinux labeling
-
--- Rootless podman cannot lsetxattr on files owned by another uid (e.g. /etc/*)
--- FIXME rather return Mount type or triple?
-addSelinuxLabel :: FilePath -> FilePath -> String -> IO String
-addSelinuxLabel hostHome containerHome spec =
-  case break (== ':') spec of
-    (hostPart, []) -> do
-      hostExp <- expandPath hostHome hostPart
-      containerExp <- expandContainerPath containerHome hostPart
-      requireVolumeHost hostExp
-      skipLabel <- shouldSkipLabel hostExp
-      return $ hostExp ++ ":" ++ containerExp ++ if skipLabel then "" else ":z"
-    (hostPart, _:rest') -> do
-      hostExp <- expandPath hostHome hostPart
-      requireVolumeHost hostExp
-      let (containerPart, optsPart)
-            | isVolumePathStart rest' =
-                case break (== ':') rest' of
-                  (c, [])  -> (c, Nothing)
-                  (c, _:o) -> (c, Just o)
-            | otherwise = (hostPart, if null rest' then Nothing else Just rest')
-      containerExp <- expandContainerPath containerHome containerPart
-      skipLabel <- shouldSkipLabel hostExp
-      let labeled = case optsPart of
-            Nothing ->
-              if skipLabel
-              then hostExp ++ ":" ++ containerExp
-              else hostExp ++ ":" ++ containerExp ++ ":z"
-            Just o ->
-              let flags = splitOn "," o
-              in if skipLabel || "z" `elem` flags || "Z" `elem` flags
-                    || "O" `elem` flags
-                 then hostExp ++ ":" ++ containerExp ++ ":" ++ o
-                 else hostExp ++ ":" ++ containerExp ++ ":" ++ o ++ ",z"
-      return labeled
-  where
-    -- Skip auto :z for sockets, real $HOME (uses label=disable), and paths we
-    -- cannot relabel (rootless lsetxattr fails on files owned by another user)
-    shouldSkipLabel hostExp = do
-      sockFile <- isSocketFile hostExp
-      selfOwned <- ownedBySelf hostExp
-      return $ sockFile || hostExp == hostHome || not selfOwned
-
 -- later possibly also support /etc/timezone
 hostTimezoneMount :: IO [String]
 hostTimezoneMount = do
@@ -586,20 +539,8 @@ isUnderDir :: FilePath -> FilePath -> Bool
 isUnderDir base path =
   path == base || (base ++ "/") `isPrefixOf` path
 
-requireVolumeHost :: FilePath -> IO ()
-requireVolumeHost path = do
-  exists <- doesPathExist path
-  unless exists $
-    error' $ "volume host path not found:" +-+ path
-
 isSocketFile :: FilePath -> IO Bool
 isSocketFile path = isSocket <$> getFileStatus path
-
-ownedBySelf :: FilePath -> IO Bool
-ownedBySelf path = do
-  uid <- getEffectiveUserID
-  st <- getFileStatus path
-  return $ fileOwner st == uid
 
 needPodman :: IO ()
 needPodman = needProgram "podman"

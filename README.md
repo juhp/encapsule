@@ -264,6 +264,11 @@ Podman handles repeated or conflicting options.
 If the host and container paths are the same, you can use the shorthand
 `PATH[:opts]` instead of `PATH:PATH[:opts]`.
 
+Automatic SELinux relabeling is skipped for system paths and when
+`label=disable` is selected. Explicit `:z` or `:Z` options are preserved;
+avoid requesting these for system directories. Empty mount sources,
+including those produced by an unset environment variable, are rejected.
+
 (Note _capacities_ here does not refer to Linux `capabilities(7)`.)
 
 The default defined capabilities live in the bundled `data/config.toml` file.

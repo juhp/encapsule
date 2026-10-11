@@ -46,6 +46,7 @@ executable encapsule
                        Run
                        Script
                        ShellQuote
+                       Volume
   autogen-modules:     Paths_encapsule
   hs-source-dirs:      src
   build-depends:       base < 5
@@ -88,6 +89,9 @@ test-suite test
   other-modules:       EncapsuleTest
                        ConfigSpec
                        Config
+                       Expand
+                       Volume
+                       VolumeSpec
                        Paths_encapsule
   autogen-modules:     Paths_encapsule
   hs-source-dirs:      test src
@@ -96,6 +100,7 @@ test-suite test
                      , directory
                      , filepath
                      , hspec
+                     , extra
                      , process
                      , simple-cmd
                      , text

@@ -17,6 +17,7 @@ import Test.Hspec
 
 import EncapsuleTest
 import qualified ConfigSpec
+import qualified VolumeSpec
 
 main :: IO ()
 main = hspec spec
@@ -24,6 +25,7 @@ main = hspec spec
 spec :: Spec
 spec = do
   ConfigSpec.spec
+  VolumeSpec.spec
   describe "dryrun" $ do
     it "shares host networking with --network-host" $
       withGenericImage $ \img -> do
