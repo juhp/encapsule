@@ -2,12 +2,18 @@
 
 module Main (main) where
 
+import Control.Exception (IOException, try)
 import Control.Monad.Extra (unless, when)
+import Data.List (isInfixOf)
 import Data.Maybe (fromMaybe)
-import Options.Applicative (completer, listIOCompleter, strOption)
+import qualified Data.Set as Set
+import Options.Applicative (completer, listIOCompleter, metavar, strArgument, strOption)
 import SimpleCmd (cmd_, cmdBool, cmdFull, cmdLines, cmdN, warning, (+-+))
 import SimpleCmdArgs
 import System.IO (BufferMode(NoBuffering), hSetBuffering, stdout)
+import System.Exit (ExitCode(..))
+import System.FilePath (takeFileName)
+import System.Process (readProcessWithExitCode)
 
 import Backup
 import Config
@@ -96,7 +102,7 @@ main = do
 
     runOpts keep unique =
       Run.RunOpts
-      <$> strArg "IMAGE"
+      <$> strArgument (metavar "IMAGE" <> completer (listIOCompleter listImages))
       <*> many (strOptionWith 'v' "volume" "HOST:CONTAINER[:opts]" "Bind mount (user's files default to selinux :z)")
       <*> many (strOptionWith 'e' "env" "KEY[=VALUE]" "Set or pass through an environment variable")
       <*> many (strOptionLongWith "path" "DIR" "Prepend a directory to PATH inside the container")
@@ -119,6 +125,18 @@ main = do
       <*> debugOpt
       <*> dryrunOpt
       <*> many (strArg "[--] CMD")
+
+-- Completion should stay quiet when Podman is absent or its storage is unavailable.
+listImages :: IO [String]
+listImages = do
+  result <- try (readProcessWithExitCode "podman"
+                 ["images", "--format", "{{.Repository}}:{{.Tag}}"] "")
+            :: IO (Either IOException (ExitCode, String, String))
+  return $ case result of
+    Right (ExitSuccess, out, _) ->
+      Set.toAscList $ Set.fromList
+        [takeFileName name | name <- lines out, not (null name), not ("<none>" `isInfixOf` name)]
+    _ -> []
 
 listCmd :: IO ()
 listCmd = do

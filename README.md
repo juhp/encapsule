@@ -288,9 +288,17 @@ To be quite clear, no capabilities are used by default:
 they need to be explicitly enabled on the commandline.
 The definitions just make them available to use.
 
-Capability names complete after `--cap` or `-c` for `run` and `create`,
-using the current merged configuration. You can enable shell completion with:
+## Completions
 
+Capability names complete after `--cap` or `-c` for `run` and `create`,
+using the current merged configuration.
+
+The `IMAGE` argument completes locally stored Podman image names and tags.
+Registry and repository path prefixes are removed, keeping the image name and tag
+(for example, `quay.io/team/app:v1` completes as `app:v1`).
+If Podman is unavailable or fails, no image suggestions are offered.
+
+You can enable shell completion with:
 ```sh
 # Bash (add to ~/.bashrc)
 eval "$(encapsule --bash-completion-script encapsule)"
@@ -322,7 +330,7 @@ Encapsule is packaged in Fedora: <https://src.fedoraproject.org/rpms/encapsule>
 
 Install `cabal-install` and `ghc`.
 
-```bash
+```
 cabal install
 ```
 

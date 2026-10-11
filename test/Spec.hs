@@ -16,6 +16,7 @@ import System.Process (readProcessWithExitCode)
 import Test.Hspec
 
 import EncapsuleTest
+import qualified CompletionSpec
 import qualified ConfigSpec
 import qualified VolumeSpec
 
@@ -24,6 +25,7 @@ main = hspec spec
 
 spec :: Spec
 spec = do
+  CompletionSpec.spec
   ConfigSpec.spec
   VolumeSpec.spec
   describe "dryrun" $ do

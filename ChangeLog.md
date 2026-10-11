@@ -3,6 +3,7 @@
 ## 0.6.1 (2026-10-XX)
 - add short `-c` option for `--cap`
 - complete capability names for `--cap` from the current config
+- complete local image names and tags for `run` and `create`
 - add `podman_opts` capability field for passing arguments directly to podman
 - skip automatic SELinux relabeling for system mounts and with `label=disable`
 - reject empty volume sources after environment-variable expansion
