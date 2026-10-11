@@ -5,6 +5,3 @@ volumes = ["~/isolation:~:rw"]
 
 [capabilities.agents]
 volumes = ["~/AGENTS.md:ro"]
-
-[capabilities.unconfined]
-security_opts = ["label=disable"]
