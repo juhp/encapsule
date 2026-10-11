@@ -296,6 +296,8 @@ using the current merged configuration.
 The `IMAGE` argument completes locally stored Podman image names and tags.
 Registry and repository path prefixes are removed, keeping the image name and tag
 (for example, `quay.io/team/app:v1` completes as `app:v1`).
+A leading `encapsule-` is also removed, matching implicit image lookup and container
+naming (for example, `localhost/encapsule-dev:v1` completes as `dev:v1`).
 If Podman is unavailable or fails, no image suggestions are offered.
 
 You can enable shell completion with:

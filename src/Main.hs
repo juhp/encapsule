@@ -4,7 +4,7 @@ module Main (main) where
 
 import Control.Exception (IOException, try)
 import Control.Monad.Extra (unless, when)
-import Data.List (isInfixOf)
+import Data.List.Extra (dropPrefix, isInfixOf)
 import Data.Maybe (fromMaybe)
 import qualified Data.Set as Set
 import Options.Applicative (completer, listIOCompleter, metavar, strArgument, strOption)
@@ -135,8 +135,10 @@ listImages = do
   return $ case result of
     Right (ExitSuccess, out, _) ->
       Set.toAscList $ Set.fromList
-        [takeFileName name | name <- lines out, not (null name), not ("<none>" `isInfixOf` name)]
+        [shortName name | name <- lines out, not (null name), not ("<none>" `isInfixOf` name)]
     _ -> []
+  where
+    shortName = dropPrefix (progname ++ "-") . takeFileName
 
 listCmd :: IO ()
 listCmd = do

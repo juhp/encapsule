@@ -20,9 +20,9 @@ spec = describe "image completion" $ do
     withPodman (Just imageScript) $
       mapM_ (\subcmd -> do
         complete [subcmd, ""] `shouldReturn`
-          ["alpine:latest", "encapsule-dev:latest", "encapsule-dev:v1"]
-        complete [subcmd, "encapsule-"] `shouldReturn`
-          ["encapsule-dev:latest", "encapsule-dev:v1"]
+          ["alpine:latest", "dev:latest", "dev:v1"]
+        complete [subcmd, "dev:"] `shouldReturn`
+          ["dev:latest", "dev:v1"]
         complete [subcmd, "unknown"] `shouldReturn` []) ["run", "create"]
 
   it "completes the image after options and stops suggesting images for commands" $
@@ -53,6 +53,20 @@ spec = describe "image completion" $ do
   it "returns no suggestions or diagnostics when Podman fails" $
     withPodman (Just "#!/bin/sh\necho storage-error >&2\necho partial:latest\nexit 1\n") $
       mapM_ (\subcmd -> complete [subcmd, ""] `shouldReturn` []) ["run", "create"]
+
+  it "removes one leading encapsule prefix while preserving other occurrences and tags" $
+    withPodman (Just $ unlines
+      [ "#!/bin/sh"
+      , "echo localhost/encapsule-fedora-toolbox:45"
+      , "echo localhost/fedora-toolbox:45"
+      , "echo localhost/my-encapsule-dev:latest"
+      , "echo localhost/encapsule-encapsule-dev:encapsule-tag"
+      ]) $
+      mapM_ (\subcmd -> do
+        complete [subcmd, ""] `shouldReturn`
+          ["encapsule-dev:encapsule-tag", "fedora-toolbox:45", "my-encapsule-dev:latest"]
+        complete [subcmd, "fedora"] `shouldReturn` ["fedora-toolbox:45"])
+        ["run", "create"]
 
   it "returns no suggestions when Podman is missing" $
     withPodman Nothing $
