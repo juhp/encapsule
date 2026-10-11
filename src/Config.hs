@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 module Config (
+  Capability(..),
   listCaps,
   listCapsCmd,
   getCapabilities,
@@ -23,6 +24,15 @@ import Paths_encapsule (getDataFileName)
 
 progname :: String
 progname = "encapsule"
+
+data Capability = Capability
+  { capVolumes :: [String]
+  , capEnvs :: [String]
+  , capPaths :: [String]
+  , capInits :: [String]
+  , capSecurityOpts :: [String]
+  , capPodmanOpts :: [String]
+  } deriving (Eq, Show) -- needed for tests
 
 loadConfig :: IO (Maybe Table)
 loadConfig = do
@@ -67,28 +77,32 @@ getCapabilities =
         Just (Table t) -> t
         _ -> Map.empty
 
-resolveCapabilities :: Table -> [String] -> IO ([String], [String], [String], [String], [String], [String])
+resolveCapabilities :: Table -> [String] -> IO Capability
 resolveCapabilities caps capNames = do
   results <- mapM (resolveCap caps) capNames
-  let (vs, es, ps, is, ss, os) = unzip6 results
-  return (concat vs, concat es, concat ps, concat is, concat ss, concat os)
-  where
-    unzip6 = foldr (\(a,b,c,d,e,f) (as,bs,cs,ds,es,fs) -> (a:as,b:bs,c:cs,d:ds,e:es,f:fs))
-                   ([],[],[],[],[],[])
+  return Capability
+    { capVolumes = concatMap capVolumes results
+    , capEnvs = concatMap capEnvs results
+    , capPaths = concatMap capPaths results
+    , capInits = concatMap capInits results
+    , capSecurityOpts = concatMap capSecurityOpts results
+    , capPodmanOpts = concatMap capPodmanOpts results
+    }
 
-resolveCap :: Table -> String -> IO ([String], [String], [String], [String], [String], [String])
+resolveCap :: Table -> String -> IO Capability
 resolveCap caps name =
   case Map.lookup (T.pack name) caps of
     Just (Table cap) ->
-      return ( getStringList "volumes" cap
-             , getStringList "env" cap
-             , getStringList "path" cap
-             , case getStringVal "init" cap of
-                 Just s -> [s]
-                 Nothing -> []
-             , getStringList "security_opts" cap
-             , getStringList "podman_opts" cap
-             )
+      return Capability
+        { capVolumes = getStringList "volumes" cap
+        , capEnvs = getStringList "env" cap
+        , capPaths = getStringList "path" cap
+        , capInits = case getStringVal "init" cap of
+            Just s -> [s]
+            Nothing -> []
+        , capSecurityOpts = getStringList "security_opts" cap
+        , capPodmanOpts = getStringList "podman_opts" cap
+        }
     _ -> do
       let available = if Map.null caps
                       then "(none defined)"

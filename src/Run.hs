@@ -39,7 +39,7 @@ import System.Process (rawSystem)
 
 
 import Backup
-import Config (getCapabilities, progname, resolveCapabilities)
+import Config (Capability(..), getCapabilities, progname, resolveCapabilities)
 import Enter
 import Expand
 import Script
@@ -165,7 +165,7 @@ runCmd (RunOpts {..}) = do
       debug $ "image:" +-+ image
       capabilities <- getCapabilities
 
-      (extraVols, extraEnvs, extraPaths, extraInits, extraSecurityOpts, extraPodmanOpts) <-
+      Capability{..} <-
         resolveCapabilities capabilities caps
 
       -- FIXME perhaps add --no-runuser?
@@ -216,7 +216,7 @@ runCmd (RunOpts {..}) = do
               Just p -> ensureTempHomeMountPoint containerHome temphome p p
               Nothing -> return ()
             mapM_ (ensureTempHomeVol hostHome containerHome temphome)
-              (vols ++ extraVols)
+              (vols ++ capVolumes)
             return [temphome ++ ":" ++ containerHome ++ maybeOpts homeMountOpts]
           Nothing -> return []
 
@@ -234,16 +234,16 @@ runCmd (RunOpts {..}) = do
       let mountsRealHome =
             Just hostHome == mtemphome || Just hostHome == mprojectDir
           securityOpts =
-            extraSecurityOpts ++
+            capSecurityOpts ++
             ["label=disable" | mountsRealHome,
-             "label=disable" `notElem` extraSecurityOpts] ++
+             "label=disable" `notElem` capSecurityOpts] ++
             ["label=level:s0" | isJust mtemphome && not mountsRealHome,
-             "label=level:s0" `notElem` extraSecurityOpts,
-             "label=disable" `notElem` extraSecurityOpts]
-          volumes = homeVol ++ vols ++ extraVols ++ projectVol
-          envVars = envs ++ extraEnvs
-          allinits = inits ++ extraInits
-      allpaths <- mapM (expandContainerPath containerHome) (paths ++ extraPaths)
+             "label=level:s0" `notElem` capSecurityOpts,
+             "label=disable" `notElem` capSecurityOpts]
+          volumes = homeVol ++ vols ++ capVolumes ++ projectVol
+          envVars = envs ++ capEnvs
+          allinits = inits ++ capInits
+      allpaths <- mapM (expandContainerPath containerHome) (paths ++ capPaths)
       let userCmd =
             let envParts =
                   (if overrideHome then (("HOME=" ++ containerHome) :) else id) $
@@ -335,7 +335,7 @@ runCmd (RunOpts {..}) = do
                 ++ concatMap (\s -> ["--security-opt", s]) securityOpts
                 ++ concatMap (\m -> ["-v", m]) (tzMounts ++ mounts)
                 ++ concatMap (\e -> ["-e", e]) envVars
-                ++ extraPodmanOpts ++ podmanopts
+                ++ capPodmanOpts ++ podmanopts
                 ++ [image, "sh", "-c", execScript]
 
       when (dryrun || debugging) $ do
