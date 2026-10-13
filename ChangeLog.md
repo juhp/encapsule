@@ -7,6 +7,7 @@
 - add `podman_opts` capability field for passing arguments directly to podman
 - skip automatic SELinux relabeling for system mounts and with `label=disable`
 - reject empty volume sources after environment-variable expansion
+- `backup`: just use --exclude-standard
 
 ## 0.6 (2026-10-10)
 - make passwordless sudo setup opt-in with `--sudo` (replaces `--no-sudo`)

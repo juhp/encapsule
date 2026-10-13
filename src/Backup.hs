@@ -48,7 +48,8 @@ backupCmd dryrun yes moutput dir = do
   if isgit
     then do
     withTempFile $ \ignorefile -> do
-      out <- cmdLines "git" ["-C", src, "ls-files", "--cached", "--others", "--exclude-per-directory=.gitignore", "--directory", "--ignored"]
+      -- FIXME? option to control --exclude-standard vs --exclude-per-directory=.gitignore
+      out <- cmdLines "git" ["-C", src, "ls-files", "--cached", "--others", "--exclude-standard", "--directory", "--ignored"]
       writeFile ignorefile $ unlines $ map dropTrailingPathSeparator out
       checkSize yes (Just ignorefile) src
       (if dryrun then cmdN else cmd_) "tar" $
