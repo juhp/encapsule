@@ -30,7 +30,6 @@ main = do
     ("Run a toolbox image in an isolated podman container" +-+
      "https://github.com/juhp/encapsule#readme") $
     subcommands
-    -- FIXME add/separate: create/enter/run
     [ Subcommand "list" "List encapsule images and containers" $
       pure listCmd
     , Subcommand "list-caps" "List available capabilities" $

@@ -1,6 +1,6 @@
 # encapsule releases
 
-## 0.6.1 (2026-10-XX)
+## 0.6.1 (2026-10-19)
 - add short `-c` option for `--cap`
 - complete capability names for `--cap` from the current config
 - complete local image names and tags for `run` and `create`
@@ -8,6 +8,7 @@
 - skip automatic SELinux relabeling for system mounts and with `label=disable`
 - reject empty volume sources after environment-variable expansion
 - `backup`: just use --exclude-standard
+- additional capabilities added
 
 ## 0.6 (2026-10-10)
 - make passwordless sudo setup opt-in with `--sudo` (replaces `--no-sudo`)

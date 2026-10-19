@@ -1,15 +1,17 @@
 # encapsule
 
-CLI tool to run developer containers, isolating your home directory and host from general effects inside the containers:
-"encapsules" a project and/or temp home dir together with select "capabilities".
+CLI tool to run developer containers, isolating your home directory and host
+from general effects inside the containers: "encapsules" a project and/or
+temp home dir together with select "capabilities".
 
 Originally derived from [toolbox-constrained](https://github.com/swick/toolbox-constrained).
 
 Run a ([toolbox](https://containertoolbx.org/)) container or image as
 an isolated podman container. Unlike with `toolbox create`, this does *not*
 bind-mount your home directory or integrate with the host by default.
-You can explicitly choose what dir(s) or file(s) to mount or features to enable,
-selecting user-configured "capabilities" that the encapsule container can access.
+You can explicitly choose what dir(s) or file(s) to mount or features
+to enable, selecting user-configured "capabilities" that
+the encapsule container can access.
 
 Most encapsule subcommands act on an image.
 - If you wish to use an existing toolbox container as a starting point you can `commit` it to an "encapsule" container image.
@@ -76,7 +78,7 @@ There are 3 main commands: `run`, `create`, and `enter`.
 ```
 Usage: encapsule run IMAGE [-v|--volume HOST:CONTAINER[:opts]]
                      [-e|--env KEY[=VALUE]] [--path DIR] [-i|--init CMD]
-                     [--cap NAME] [--pull] [--root | --user USER]
+                     [-c|--cap NAME] [--pull] [--root | --user USER]
                      [(-H|--home DIR[:opts]) [--backup-home]]
                      [(-p|--project DIR[:opts]) [--backup-project]]
                      [-n|--name NAME] [--readonly]
@@ -92,7 +94,7 @@ Available options:
   --path DIR               Prepend a directory to PATH inside the container
   -i,--init CMD            A bash snippet run when creating the encapsule
                            container
-  --cap NAME               Enable a capability from the config file
+  -c,--cap NAME            Enable a config capability
   --pull                   Pull newer container image
   --root                   Run as root (shorthand for --user root)
   --user USER              Override container user [default: host/image user
@@ -148,7 +150,7 @@ Use `-n/--name NAME` for a custom image name (becomes `encapsule-NAME`, or `^NAM
 Lists the encapsule images and containers:
 
 ```
-$ ncpsl list
+$ encapsule list
 localhost/encapsule-harness:latest  6.15 GB  12 days ago
 
 encapsule-harness-encapsule  Up 31 hours
