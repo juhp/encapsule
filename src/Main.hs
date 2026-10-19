@@ -231,9 +231,10 @@ commitCmd dryrun mname toolbox = do
   containerExists <- cmdBool "podman" ["container", "exists", toolbox]
   unless containerExists $
     error' $ "container '" ++ toolbox ++ "' not found"
-  let image = maybe (progname +=+ toolbox) encapsuleName mname
-      encapsuleName ('^':n) = n
-      encapsuleName n = progname +=+ n
+  let image =
+        let encapsuleName ('^':n) = n
+            encapsuleName n = progname +=+ n
+        in maybe (progname +=+ toolbox) encapsuleName mname
   imageExists <- cmdBool "podman" ["image", "exists", image]
   unless imageExists $
     putStrLn $ "creating new image:" +-+ image
