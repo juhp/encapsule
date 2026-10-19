@@ -197,6 +197,7 @@ enterCmd dryrun debug running mbase mprojectname muser command = do
   regexp <-
     case mprojectname of
       Nothing -> return $ progname +=+ fromMaybe "" mbase
+      Just (Name ('^':n)) -> return n
       Just (Name n) -> return $ progname ++ '-' : n
       Just (Project p) -> do
         projectDir <- resolveProject p
@@ -232,6 +233,7 @@ commitCmd dryrun mname toolbox = do
   unless containerExists $
     error' $ "container '" ++ toolbox ++ "' not found"
   let image =
+        -- FIXME or fallback if no encapsule container
         let encapsuleName ('^':n) = n
             encapsuleName n = progname +=+ n
         in maybe (progname +=+ toolbox) encapsuleName mname
