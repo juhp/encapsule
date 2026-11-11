@@ -213,11 +213,10 @@ enterCmd dryrun debug running mbase mprojectname muser command = do
   case ps of
     [] ->
       if running
-      then do
-        enterCmd dryrun debug False mbase mprojectname muser command
+      then enterCmd dryrun debug False mbase mprojectname muser command
       else error' "encapsule container not found"
     [c] -> do
-      unless running $
+      when (debug && not running) $
         warning "no running encapsule container found"
       enterContainer dryrun debug running muser c command
     _ -> error' $ "multiple" +-+ (if running then  "running" else "") +-+ "containers match:\n" ++ unlines ps
