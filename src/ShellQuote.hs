@@ -2,11 +2,14 @@
 
 module ShellQuote (shellQuote) where
 
+import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
+
 shellQuote :: String -> String
 shellQuote s
   | all isSafe s = s
   | otherwise = "'" ++ concatMap escSQ s ++ "'"
   where
-    isSafe c = c `elem` (['A'..'Z'] ++ ['a'..'z'] ++ ['0'..'9'] ++ "-_./=:@,+")
+    isSafe c = isAsciiUpper c || isAsciiLower c || isDigit c ||
+               c `elem` "-_./=:@,+"
     escSQ '\'' = "'\\''"
     escSQ c = [c]
