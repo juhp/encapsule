@@ -247,7 +247,9 @@ runCmd (RunOpts {..}) = do
       allpaths <- mapM (expandContainerPath containerHome) (paths ++ capPaths)
       let userCmd =
             let envParts =
-                  (if overrideHome then (("HOME=" ++ containerHome) :) else id) $
+                  (if overrideHome
+                   then (("HOME=" ++ containerHome) :)
+                   else id) $
                   pathEnvPart allpaths
                 userCmdParts = mkUserCmd command allinits
             in
