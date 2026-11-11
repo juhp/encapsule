@@ -89,6 +89,7 @@ test-suite test
   other-modules:       EncapsuleTest
                        CompletionSpec
                        ConfigSpec
+                       EnterSpec
                        Config
                        Expand
                        Volume

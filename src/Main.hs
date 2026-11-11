@@ -215,7 +215,7 @@ enterCmd dryrun debug running mbase mprojectname muser command = do
     [c] -> do
       unless running $
         warning "no running encapsule container found"
-      enterContainer dryrun debug True muser c command
+      enterContainer dryrun debug running muser c command
     _ -> error' $ "multiple" +-+ (if running then  "running" else "") +-+ "containers match:\n" ++ unlines ps
 
 -- image management

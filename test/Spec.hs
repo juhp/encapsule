@@ -18,6 +18,7 @@ import Test.Hspec
 import EncapsuleTest
 import qualified CompletionSpec
 import qualified ConfigSpec
+import qualified EnterSpec
 import qualified VolumeSpec
 
 main :: IO ()
@@ -27,6 +28,7 @@ spec :: Spec
 spec = do
   CompletionSpec.spec
   ConfigSpec.spec
+  EnterSpec.spec
   VolumeSpec.spec
   describe "dryrun" $ do
     it "shares host networking with --network-host" $

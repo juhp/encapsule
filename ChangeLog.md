@@ -9,6 +9,7 @@
 - reject empty volume sources after environment-variable expansion
 - `backup`: just use --exclude-standard
 - additional capabilities added
+- `enter` bugfix: pass running state to enterContainer
 
 ## 0.6 (2026-10-10)
 - make passwordless sudo setup opt-in with `--sudo` (replaces `--no-sudo`)
