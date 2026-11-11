@@ -5,6 +5,7 @@ module ShellQuote (shellQuote) where
 import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
 
 shellQuote :: String -> String
+shellQuote "" = "''"
 shellQuote s
   | all isSafe s = s
   | otherwise = "'" ++ concatMap escSQ s ++ "'"

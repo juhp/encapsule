@@ -67,6 +67,13 @@ Available commands:
 ```
 
 There are 3 main commands: `run`, `create`, and `enter`.
+
+Without an explicit command, all three start `bash --login`.
+Login profiles may reset environment variables such as `PATH`.
+
+`--init` snippets run in Bash as the container user before the command,
+stopping if a snippet fails. Exported variables are inherited by the command.
+
 `run` and `create` share many options.
 
 ### `run` command

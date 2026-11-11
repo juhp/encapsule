@@ -16,6 +16,7 @@ import System.Process (readProcessWithExitCode)
 import Test.Hspec
 
 import EncapsuleTest
+import qualified CommandSpec
 import qualified CompletionSpec
 import qualified ConfigSpec
 import qualified EnterSpec
@@ -26,6 +27,7 @@ main = hspec spec
 
 spec :: Spec
 spec = do
+  CommandSpec.spec
   CompletionSpec.spec
   ConfigSpec.spec
   EnterSpec.spec

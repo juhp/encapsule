@@ -39,6 +39,7 @@ executable encapsule
   main-is:             Main.hs
   other-modules:       Paths_encapsule
                        Backup
+                       Command
                        Config
                        Enter
                        Error
@@ -87,6 +88,8 @@ test-suite test
   type:                exitcode-stdio-1.0
   main-is:             Spec.hs
   other-modules:       EncapsuleTest
+                       Command
+                       CommandSpec
                        CompletionSpec
                        ConfigSpec
                        EnterSpec
@@ -94,6 +97,7 @@ test-suite test
                        Expand
                        Volume
                        VolumeSpec
+                       ShellQuote
                        Paths_encapsule
   autogen-modules:     Paths_encapsule
   hs-source-dirs:      test src

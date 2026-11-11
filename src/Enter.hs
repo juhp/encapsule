@@ -18,6 +18,7 @@ import System.FilePath (isAbsolute)
 import System.Process (rawSystem)
 import System.Posix.User (getEffectiveUserID, getEffectiveUserName)
 
+import Command (defaultCommand)
 import ShellQuote
 
 enterContainer :: Bool -> Bool -> Bool -> Maybe String -> String -> [String] -> IO ()
@@ -28,7 +29,7 @@ enterContainer dryrun debug running muser container command = do
     cmd_ "podman" ["start", container]
   (username, mPasswdHome) <- lookupContainerUser container muser
   wd <- containerWorkdir container
-  let userCmd = if null command then ["bash"] else command
+  let userCmd = defaultCommand command
       homeDir = fromMaybe hostHome mPasswdHome
       -- If inspect reports "/" then --workdir was omitted at create
       -- (host $HOME was not in the image), then fallback to $HOME

@@ -199,7 +199,7 @@ enterCmd :: Bool -> Bool -> Bool -> Maybe String -> Maybe ProjectName
 enterCmd dryrun debug running mbase mprojectname muser command = do
   regexp <-
     case mprojectname of
-      Nothing -> return $ progname +=+ fromMaybe "" mbase
+      Nothing -> return $ progname +=+ fromMaybe ".*" mbase
       Just (Name ('^':n)) -> return n
       Just (Name n) -> return $ progname ++ '-' : n
       Just (Project p) -> do

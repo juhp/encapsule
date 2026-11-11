@@ -1,6 +1,6 @@
 # encapsule releases
 
-## 0.6.1 (2026-10-19)
+## 0.6.1 (2026-11-13)
 - add short `-c` option for `--cap`
 - complete capability names for `--cap` from the current config
 - complete local image names and tags for `run` and `create`
@@ -11,6 +11,8 @@
 - additional capabilities added
 - `enter` bugfix: pass running state to enterContainer
 - `rm` now takes `--delete` option
+- default session command is now bash --login
+- cleaner handling of init scriptlets
 
 ## 0.6 (2026-10-10)
 - make passwordless sudo setup opt-in with `--sudo` (replaces `--no-sudo`)

@@ -21,8 +21,8 @@ spec = describe "enter container lifecycle" $ do
       _ <- encapsuleChecked ["enter", "--debug"]
       calls <- lines <$> readFile logFile
       take 3 calls `shouldBe`
-        [ "ps --filter name=^encapsule- --format {{.Names}}"
-        , "ps -a --filter name=^encapsule- --format {{.Names}}"
+        [ "ps --filter name=^encapsule-.*$ --format {{.Names}}"
+        , "ps -a --filter name=^encapsule-.*$ --format {{.Names}}"
         , "start encapsule-test"
         ]
       take 1 (drop 3 calls) `shouldSatisfy`
@@ -35,8 +35,17 @@ spec = describe "enter container lifecycle" $ do
       calls <- lines <$> readFile logFile
       calls `shouldSatisfy` notElem "start encapsule-test"
       calls `shouldSatisfy`
-        (notElem "ps -a --filter name=^encapsule- --format {{.Names}}")
+        notElem "ps -a --filter name=^encapsule-.*$ --format {{.Names}}"
       last calls `shouldBe` enterExec
+
+  it "matches an explicit container name exactly and preserves its command" $
+    withPodman True False $ \logFile -> do
+      _ <- encapsuleChecked ["enter", "test", "--", "bash", "--noprofile"]
+      calls <- lines <$> readFile logFile
+      take 1 calls `shouldBe`
+        ["ps --filter name=^encapsule-test$ --format {{.Names}}"]
+      last calls `shouldBe`
+        "exec -it --user tester -e LANG=C.UTF-8 --workdir /home/tester encapsule-test bash --noprofile"
 
   it "does not attempt exec if starting the container fails" $
     withPodman False True $ \logFile -> do
@@ -46,7 +55,7 @@ spec = describe "enter container lifecycle" $ do
       last calls `shouldBe` "start encapsule-test"
 
 enterExec :: String
-enterExec = "exec -it --user tester -e LANG=C.UTF-8 --workdir /home/tester encapsule-test bash"
+enterExec = "exec -it --user tester -e LANG=C.UTF-8 --workdir /home/tester encapsule-test bash -l"
 
 withPodman :: Bool -> Bool -> (FilePath -> IO a) -> IO a
 withPodman running failStart action = do

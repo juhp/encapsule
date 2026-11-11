@@ -39,6 +39,7 @@ import System.Process (rawSystem)
 
 
 import Backup
+import Command (defaultCommand, withInit)
 import Config (Capability(..), getCapabilities, progname, resolveCapabilities)
 import Enter
 import Expand
@@ -251,7 +252,7 @@ runCmd (RunOpts {..}) = do
                    then (("HOME=" ++ containerHome) :)
                    else id) $
                   pathEnvPart allpaths
-                userCmdParts = mkUserCmd command allinits
+                userCmdParts = withInit allinits $ defaultCommand command
             in
               (if null envParts then id else (("env" +-+ unwords envParts) +-+)) $
               unwords $ map shellQuote userCmdParts
@@ -263,8 +264,7 @@ runCmd (RunOpts {..}) = do
 
           setupParts =
             let setup = setupScript debugging mswitch haveSudo setupArgs
-            in [setup | not (null setup)] ++
-               [mkInitSetup allinits | not (null allinits)]
+            in [setup | not (null setup)]
           finalCmd =
             case maybe [] (switchUserArgs username) mswitch of
               []   -> "exec" +-+ userCmd
@@ -497,25 +497,6 @@ pathEnvPart [] = []
 pathEnvPart ps =
   let prefix = intercalate ":" ps
   in ["PATH=\"" ++ prefix ++ ":$PATH\""]
-
-initScript :: FilePath
-initScript = "/tmp" </> progname ++ "-init.sh"
-
-mkInitSetup :: [String] -> String
-mkInitSetup [] = ""
-mkInitSetup snippets =
-  let content = intercalate "\\n" snippets
-  in "printf" +-+ shellQuote content +-+ ">" +-+ initScript
-
-mkUserCmd :: [String] -> [String] -> [String]
-mkUserCmd [] inits = mkUserCmd ["bash"] inits
-mkUserCmd ["bash"] (_:_) =
-  ["bash", "--rcfile", initScript]
-mkUserCmd com inits@(_:_) =
-  let initChain = intercalate " && " inits
-      cmdStr = initChain +-+ "&& exec" +-+ unwords (map shellQuote com)
-  in ["sh", "-c", cmdStr]
-mkUserCmd com [] = com
 
 -- later possibly also support /etc/timezone
 hostTimezoneMount :: IO [String]
