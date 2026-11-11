@@ -498,16 +498,19 @@ pathEnvPart ps =
   let prefix = intercalate ":" ps
   in ["PATH=\"" ++ prefix ++ ":$PATH\""]
 
+initScript :: FilePath
+initScript = "/tmp" </> progname ++ "-init.sh"
+
 mkInitSetup :: [String] -> String
 mkInitSetup [] = ""
 mkInitSetup snippets =
   let content = intercalate "\\n" snippets
-  in "printf" +-+ shellQuote content +-+ "> /tmp" </> progname ++ "-init.sh"
+  in "printf" +-+ shellQuote content +-+ ">" +-+ initScript
 
 mkUserCmd :: [String] -> [String] -> [String]
 mkUserCmd [] inits = mkUserCmd ["bash"] inits
 mkUserCmd ["bash"] (_:_) =
-  ["bash", "--rcfile", "/tmp" </> progname ++ "-init.sh"]
+  ["bash", "--rcfile", initScript]
 mkUserCmd com inits@(_:_) =
   let initChain = intercalate " && " inits
       cmdStr = initChain +-+ "&& exec" +-+ unwords (map shellQuote com)
