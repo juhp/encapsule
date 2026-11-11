@@ -38,7 +38,8 @@ main = do
       pullCmd <$> strArg "IMAGE"
     , Subcommand "rm" "Remove an encapsule container" $
       removeCmd
-      <$> strArg "TOOLBOX"
+      <$> switchLongWith "delete" "Do container removal"
+      <*> strArg "TOOLBOX"
       <*> optional projectNameOpt
     , Subcommand "rmi" "Remove an encapsule image" $
       removeImageCmd
@@ -150,8 +151,8 @@ listCmd = do
                  "--filter", "name=^" ++ progname +=+ "",
                  "--format", "{{.Names}}  {{.Status}}"]
 
-removeCmd :: String -> Maybe ProjectName -> IO ()
-removeCmd toolbox mprojectname = do
+removeCmd :: Bool -> String -> Maybe ProjectName -> IO ()
+removeCmd delete toolbox mprojectname = do
   containerName <- mkContainerName toolbox mprojectname
   needPodman
   exists <- cmdBool "podman" ["container", "exists", containerName]
@@ -162,8 +163,11 @@ removeCmd toolbox mprojectname = do
       when (take 4 out == "true") $ do
         putStr "stopping "
         cmd_ "podman" ["stop", containerName]
-      putStr "rm "
-      cmd_ "podman" ["rm", containerName]
+      if delete
+        then do
+        putStr "rm "
+        cmd_ "podman" ["rm", containerName]
+        else putStrLn "use --delete to actually remove"
     else warning $ "container" +-+ containerName +-+ "not found"
 
 -- FIXME check image exists?
