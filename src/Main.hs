@@ -208,7 +208,7 @@ enterCmd dryrun debug running mbase mprojectname muser command = do
   needPodman
   ps <- cmdLines "podman" $ "ps" :
         ["-a" | not running] ++
-        ["--filter", "name=" ++ '^' : regexp,
+        ["--filter", "name=" ++ '^' : regexp ++ "$",
          "--format", "{{.Names}}"]
   case ps of
     [] ->
