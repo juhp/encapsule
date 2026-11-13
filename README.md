@@ -35,7 +35,7 @@ but there is no need to use this prefix normally - it is implicit.
 `$ encapsule --version`
 
 ```
-0.6
+0.6.1
 ```
 
 `$ encapsule --help`
