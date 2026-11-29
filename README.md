@@ -13,6 +13,12 @@ You can explicitly choose what dir(s) or file(s) to mount or features
 to enable, selecting user-configured "capabilities" that
 the encapsule container can access.
 
+Note: for tool sandboxing I have personally since switched to using
+[workcell](https://github.com/juhp/workcell) instead
+(which uses Bubblewrap and also works inside a container), which avoids
+the overhead of having to manage a separate container for sandboxing.
+But I still use encapsule as a flexible replacement for toolbox.
+
 Most encapsule subcommands act on an image.
 - If you wish to use an existing toolbox container as a starting point you can `commit` it to an "encapsule" container image.
   - Note your original toolbox container is left untouched: its system configuration and fs are just used as the base fs for the encapsule image (though its original bind mounts including $HOME will be not be included by default).
