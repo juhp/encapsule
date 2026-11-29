@@ -141,7 +141,7 @@ Podman's default isolated container networking applies.
 `create` is similar but creates a reusable container for a project and/or temp home.
 
 ### `enter` command
-`enter` is used to join an existing (typically running) encapsule container.
+`enter` is used to join an existing encapsule container.
 An optional command can be given, as with `run`:
 
 ```bash
@@ -269,8 +269,8 @@ podman_opts = ["--network=host"]
 ```
 (equivalent to `--network-host`).
 
-Each entry is one argument (use `"--ipc=host"` or `"--ipc", "host"`,
-not `"--ipc host"`). Arguments are passed literally without shell or
+Each entry is one argument (use `["--ipc=host"]` or `["--ipc", "host"]`,
+not `["--ipc host"]`). Arguments are passed literally without shell or
 environment-variable expansion. Options from enabled capabilities are
 concatenated in `--cap` order, followed by explicit `--podman-opt` arguments.
 Podman handles repeated or conflicting options.
@@ -284,7 +284,7 @@ Automatic SELinux relabeling is skipped for system paths and when
 avoid requesting these for system directories. Empty mount sources,
 including those produced by an unset environment variable, are rejected.
 
-(Note _capacities_ here does not refer to Linux `capabilities(7)`.)
+(Note _capabilities_ here does not refer to Linux `capabilities(7)`.)
 
 The default defined capabilities live in the bundled `data/config.toml` file.
 These capabilities can be overridden by XDG system config files
@@ -324,7 +324,7 @@ The Fedora package comes with shell completion files.
 
 ## How it works
 
-0. Optionally commits the named toolbox container to an encapsule image (using `podman commit`).
+0. Optionally commit the named toolbox container to an encapsule image (using `podman commit`).
 1. Runs `podman run` with `--userns=keep-id` so you are your own user, not root
 2. Drops from root with `runuser` if present, otherwise `sudo -u`. Explicit
    `--user root`/`--root` runs directly as root (`enter` uses
@@ -394,6 +394,8 @@ cabal bench --benchmark-options '--csv /tmp/encapsule-bench.csv --time-limit 3'
 - Encapsule has only been tested on Linux.
 
 ## Related projects
+
+I recommend using [workcell](https://github.com/juhp/workcell) now for sandboxing.
 
 I already mentioned [toolbox-constrained](https://github.com/swick/toolbox-constrained) from which the initial code was derived.
 

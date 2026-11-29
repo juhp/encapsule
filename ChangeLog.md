@@ -1,17 +1,17 @@
 # encapsule releases
 
-## 0.6.1 (2026-11-13)
+## 0.6.1 (2026-11-29)
+- default session command is now bash --login
 - add short `-c` option for `--cap`
-- complete capability names for `--cap` from the current config
+- completion of capability names for `--cap` from the current config
 - complete local image names and tags for `run` and `create`
 - add `podman_opts` capability field for passing arguments directly to podman
 - skip automatic SELinux relabeling for system mounts and with `label=disable`
 - reject empty volume sources after environment-variable expansion
-- `backup`: just use --exclude-standard
 - additional capabilities added
+- `backup`: just use --exclude-standard
 - `enter` bugfix: pass running state to enterContainer
 - `rm` now takes `--delete` option
-- default session command is now bash --login
 - cleaner handling of init scriptlets
 
 ## 0.6 (2026-10-10)
